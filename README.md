@@ -29,10 +29,10 @@ Mira 是一款本地优先的桌面 AI 工作平台，面向 Agent 会话、工�
 在 magpie 的「扩展 → 插件 → 发现」中搜索 Mira 并安装，或运行：
 
 ```sh
-magpie plugin add magpie-agent-mira
+magpie plugin add github:MiraWorkspace/mira-magpie-plugin
 ```
 
-插件发布后也可以直接通过 magpie 插件页或 npm 安装。
+插件发布到 npm 或 magpie 社区插件仓库后，也可以直接通过 `magpie plugin add magpie-agent-mira` 安装。
 
 ### 3. 在 magpie 中启用 Mira
 
