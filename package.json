@@ -1,6 +1,6 @@
 {
   "name": "magpie-agent-mira",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Add Mira to magpie's Agents page: switch it on and magpie's models are written into Mira.",
   "type": "module",
   "main": "./index.mjs",
