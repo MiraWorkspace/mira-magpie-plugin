@@ -51,6 +51,7 @@ test("parseSelection validates the gateway and maps models for Mira", () => {
       enabled: true,
       modelType: "chat",
       reasoning: true,
+      efforts: ["low", "high"],
       multimodal: true,
       contextWindow: 200000,
       maxTokens: 8192,
@@ -61,6 +62,25 @@ test("parseSelection validates the gateway and maps models for Mira", () => {
   assert.equal(parseSelection({}), null)
   assert.throws(() => parseSelection({ gateway: { url: "ftp://127.0.0.1/v1", key: "x" } }), /gateway 地址无效/)
   assert.throws(() => parseSelection({ gateway: { url: "http://127.0.0.1:3425/v1" } }), /不完整/)
+})
+
+test("normalizes efforts while preserving order and keeps empty declarations", () => {
+  const parsed = parseSelection({
+    gateway: { url: "http://127.0.0.1:3425/v1", key: "sample" },
+    models: [
+      {
+        id: "dirty",
+        efforts: [" high ", "off", "none", "HIGH", "", "low", " high ", "minimal", "medium", "xhigh", "max", "ultra", "custom_effort"],
+      },
+      { id: "plain", efforts: [] },
+      { id: "unsupported", efforts: [42, "invalid value"] },
+    ],
+  })
+  assert.deepEqual(parsed.models.map(model => ({ id: model.id, reasoning: model.reasoning, efforts: model.efforts })), [
+    { id: "dirty", reasoning: true, efforts: ["high", "off", "low", "minimal", "medium", "xhigh", "max"] },
+    { id: "plain", reasoning: false, efforts: [] },
+    { id: "unsupported", reasoning: false, efforts: [] },
+  ])
 })
 
 test("adds a dedicated provider and service and removes them on disconnect", () => {
@@ -175,11 +195,29 @@ test("updates an existing magpie provider and restores its exact previous settin
   assert.equal(changed.changed, true)
   assert.equal(changed.config.providers[0].apiKey, "next")
   assert.deepEqual(changed.state.originalProvider, originalProvider)
-  assert.deepEqual(changed.config.providers[0].models.map(model => model.id), ["next-model"])
+  assert.deepEqual(changed.config.providers[0].models.map(model => [model.id, model.efforts]), [["next-model", []]])
 
   const restored = restoreSelection(changed.config, changed.state)
   assert.equal(restored.changed, true)
   assert.deepEqual(restored.config, original)
+})
+
+test("round-trips dynamic efforts through apply and restore", () => {
+  const dynamic = parseSelection({
+    gateway: { url: "http://127.0.0.1:3425/v1", key: "sample" },
+    models: [
+      { id: "reasoner", reasoning: true, efforts: ["none", "low", "xhigh", "max", "ultra"], context: 200000 },
+      { id: "fixed", efforts: ["high"], context: 100000 },
+    ],
+  })
+  const original = { version: 2, providers: [], services: [], bindings: {} }
+  const applied = applySelection(original, dynamic, null)
+  assert.deepEqual(applied.config.providers[0].models.map(model => [model.id, model.reasoning, model.efforts]), [
+    ["reasoner", true, ["none", "low", "xhigh", "max", "ultra"]],
+    ["fixed", true, ["high"]],
+  ])
+  assert.equal(applySelection(applied.config, dynamic, applied.state).changed, false)
+  assert.deepEqual(restoreSelection(applied.config, applied.state).config, original)
 })
 
 test("keeps other providers added while connected and only removes the managed service", () => {
